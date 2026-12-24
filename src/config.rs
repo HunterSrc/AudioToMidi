@@ -124,6 +124,8 @@ pub enum QuantizeGrid {
     Eighth,
     #[default]
     Sixteenth,
+    ThirtySecond,
+    SixtyFourth,
 }
 
 impl QuantizeGrid {
@@ -138,6 +140,8 @@ impl QuantizeGrid {
             QuantizeGrid::Quarter => Some(quarter),
             QuantizeGrid::Eighth => Some(quarter / 2.0),
             QuantizeGrid::Sixteenth => Some(quarter / 4.0),
+            QuantizeGrid::ThirtySecond => Some(quarter / 8.0),
+            QuantizeGrid::SixtyFourth => Some(quarter / 16.0),
         }
     }
 }

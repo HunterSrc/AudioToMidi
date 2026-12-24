@@ -72,6 +72,17 @@ fn main() -> Result<()> {
                 println!("Diagnostic report saved -> {}", report_path.display());
             }
         }
+        Commands::Serve {
+            host,
+            port,
+            model,
+            output_dir,
+        } => {
+            let rt = tokio::runtime::Builder::new_multi_thread()
+                .enable_all()
+                .build()?;
+            rt.block_on(audio_to_midi::web::serve(&host, port, model, output_dir))?;
+        }
     }
 
     Ok(())

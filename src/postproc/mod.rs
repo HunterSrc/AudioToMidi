@@ -260,13 +260,11 @@ fn remove_ghost_notes(notes: Vec<NoteEvent>, config: &TrackConfig) -> Vec<NoteEv
         .collect()
 }
 
-fn quantize_notes(notes: &mut [NoteEvent], step: f64, min_note_duration_sec: f64) {
-    let min_steps = (min_note_duration_sec / step).ceil().max(1.0);
-    let min_duration = min_steps * step;
-
+fn quantize_notes(notes: &mut [NoteEvent], step: f64, _min_note_duration_sec: f64) {
+    // Keep at least 1 grid step so fine grids (1/32, 1/64) are not stretched upward.
     for note in notes {
         let snapped_start = ((note.start_sec / step).round() * step).max(0.0);
-        let snapped_end = ((note.end_sec / step).round() * step).max(snapped_start + min_duration);
+        let snapped_end = ((note.end_sec / step).round() * step).max(snapped_start + step);
         note.start_sec = snapped_start;
         note.end_sec = snapped_end;
     }
@@ -459,6 +457,27 @@ mod tests {
 
         assert!((notes[1].start_sec - 0.250).abs() < 1e-6);
         assert!((notes[1].end_sec - 0.500).abs() < 1e-6);
+    }
+
+    #[test]
+    fn quantizes_to_thirty_second_and_sixty_fourth_grids() {
+        let bpm = 120.0;
+        let step_32 = QuantizeGrid::ThirtySecond.step_seconds(bpm).unwrap();
+        let step_64 = QuantizeGrid::SixtyFourth.step_seconds(bpm).unwrap();
+        assert!((step_32 - 0.0625).abs() < 1e-9);
+        assert!((step_64 - 0.03125).abs() < 1e-9);
+
+        let mut notes = vec![NoteEvent {
+            pitch_midi: 64,
+            start_sec: 0.028,
+            end_sec: 0.060,
+            velocity: 100,
+            confidence: 0.9,
+        }];
+        // Even if min_note_duration_sec is 0.06s, 1/64 grid must snap to 1/64 step (0.03125s)
+        quantize_notes(&mut notes, step_64, 0.06);
+        assert!((notes[0].start_sec - 0.03125).abs() < 1e-9);
+        assert!((notes[0].end_sec - 0.0625).abs() < 1e-9);
     }
 
     #[test]

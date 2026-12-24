@@ -54,6 +54,25 @@ pub enum Commands {
         #[arg(short, long)]
         output: PathBuf,
     },
+
+    /// Start the local Web UI with streaming upload and real-time pipeline status (SSE)
+    Serve {
+        /// Bind host address (default: 127.0.0.1)
+        #[arg(long, default_value = "127.0.0.1")]
+        host: String,
+
+        /// Listen port (default: 3000)
+        #[arg(short, long, default_value_t = 3000)]
+        port: u16,
+
+        /// Path to the exported Basic Pitch ONNX model (optional if using mock mode in UI)
+        #[arg(short, long)]
+        model: Option<PathBuf>,
+
+        /// Directory where generated MIDI and report files are saved (default: ~/Documents/OutputMidi)
+        #[arg(short, long)]
+        output_dir: Option<PathBuf>,
+    },
 }
 
 #[derive(Debug, Clone, Copy, ValueEnum)]

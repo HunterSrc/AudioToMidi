@@ -1,0 +1,699 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>AudioToMidi — Local Studio</title>
+  <style>
+    :root {
+      --bg: #0f1115;
+      --panel: #171a21;
+      --panel-2: #1f2430;
+      --border: #2a3140;
+      --text: #eef1f6;
+      --muted: #9aa4b5;
+      --accent: #5b8cff;
+      --accent-2: #7c5cff;
+      --ok: #2ecc71;
+      --warn: #f5a623;
+      --err: #ff5c6c;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(circle at top right, #192033, var(--bg) 55%);
+      color: var(--text);
+      min-height: 100vh;
+    }
+    .container {
+      max-width: 1040px;
+      margin: 0 auto;
+      padding: 28px 20px 60px;
+    }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 24px;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    h1 {
+      margin: 0;
+      font-size: 1.6rem;
+      letter-spacing: -0.02em;
+    }
+    .badge {
+      font-size: 0.78rem;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: 1.05fr 0.95fr;
+      gap: 18px;
+    }
+    @media (max-width: 820px) {
+      .grid { grid-template-columns: 1fr; }
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.25);
+    }
+    .card h2 {
+      margin: 0 0 14px;
+      font-size: 1rem;
+      font-weight: 600;
+      color: var(--text);
+    }
+    .dropzone {
+      border: 2px dashed var(--border);
+      border-radius: 12px;
+      padding: 28px 18px;
+      text-align: center;
+      cursor: pointer;
+      background: rgba(255, 255, 255, 0.015);
+      transition: border-color 0.2s, background 0.2s;
+      margin-bottom: 16px;
+    }
+    .dropzone:hover, .dropzone.dragover {
+      border-color: var(--accent);
+      background: rgba(91, 140, 255, 0.08);
+    }
+    .dropzone .title { font-weight: 600; margin-bottom: 6px; }
+    .dropzone .sub { font-size: 0.85rem; color: var(--muted); }
+    .file-pill {
+      margin-top: 10px;
+      display: inline-block;
+      padding: 5px 10px;
+      border-radius: 8px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      font-size: 0.85rem;
+      color: #cfe0ff;
+    }
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px 12px;
+    }
+    label {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+    input, select {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--text);
+      font-size: 0.9rem;
+    }
+    .checks {
+      display: flex;
+      gap: 16px;
+      margin: 14px 0;
+      flex-wrap: wrap;
+    }
+    .check-inline {
+      flex-direction: row;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+    }
+    .check-inline input { width: auto; }
+    button.primary {
+      width: 100%;
+      padding: 11px 16px;
+      border: 0;
+      border-radius: 10px;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: white;
+      font-weight: 600;
+      font-size: 0.95rem;
+      cursor: pointer;
+      transition: opacity 0.15s;
+    }
+    button.primary:disabled { opacity: 0.5; cursor: not-allowed; }
+    .progress-wrap {
+      background: var(--panel-2);
+      border-radius: 999px;
+      height: 10px;
+      overflow: hidden;
+      margin: 8px 0 6px;
+      border: 1px solid var(--border);
+    }
+    .progress-bar {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--accent), var(--ok));
+      transition: width 0.25s ease;
+    }
+    .progress-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-bottom: 14px;
+    }
+    .stages {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+    .stage {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 9px 12px;
+      border-radius: 10px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      font-size: 0.88rem;
+    }
+    .stage .left { display: flex; align-items: center; gap: 10px; }
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #465066;
+      flex-shrink: 0;
+    }
+    .stage.running { border-color: var(--accent); }
+    .stage.running .dot { background: var(--accent); box-shadow: 0 0 8px var(--accent); }
+    .stage.done .dot { background: var(--ok); }
+    .stage.error { border-color: var(--err); }
+    .stage.error .dot { background: var(--err); }
+    .stage .time { color: var(--muted); font-size: 0.78rem; }
+    .log {
+      background: #0b0d11;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      height: 150px;
+      overflow-y: auto;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.78rem;
+      line-height: 1.5;
+      color: #c8d2e5;
+    }
+    .summary {
+      margin-top: 16px;
+      display: none;
+      gap: 10px;
+      flex-direction: column;
+    }
+    .kpis {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+    .kpi {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      text-align: center;
+    }
+    .kpi .val { font-size: 1.2rem; font-weight: 700; }
+    .kpi .lbl { font-size: 0.75rem; color: var(--muted); margin-top: 2px; }
+    .downloads {
+      display: flex;
+      gap: 10px;
+      margin-top: 6px;
+    }
+    .downloads a {
+      flex: 1;
+      text-align: center;
+      padding: 10px;
+      border-radius: 9px;
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 0.88rem;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--text);
+    }
+    .downloads a.midi {
+      background: rgba(46, 204, 113, 0.16);
+      border-color: rgba(46, 204, 113, 0.45);
+      color: #9bf0be;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 10px;
+      font-size: 0.8rem;
+    }
+    th, td {
+      text-align: left;
+      padding: 6px 8px;
+      border-bottom: 1px solid var(--border);
+    }
+    th { color: var(--muted); font-weight: 600; }
+    .tag {
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      background: rgba(245, 166, 35, 0.18);
+      color: #ffd080;
+    }
+    .outputs-card {
+      margin-top: 18px;
+    }
+    .outputs-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .output-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      padding: 12px 14px;
+      border-radius: 10px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+    }
+    .output-meta {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      min-width: 220px;
+    }
+    .output-title {
+      font-weight: 600;
+      font-size: 0.92rem;
+    }
+    .output-sub {
+      font-size: 0.78rem;
+      color: var(--muted);
+      word-break: break-all;
+    }
+    .output-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .btn-sm {
+      padding: 6px 11px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--panel);
+      color: var(--text);
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+    }
+    .btn-sm:hover {
+      border-color: var(--accent);
+    }
+    .btn-sm.finder {
+      background: rgba(91, 140, 255, 0.16);
+      border-color: rgba(91, 140, 255, 0.45);
+      color: #cfe0ff;
+    }
+    .empty-outputs {
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>AudioToMidi</h1>
+      </div>
+      <div class="badge">Local & Offline · Basic Pitch ONNX · Read-Only Validator</div>
+    </header>
+
+    <div class="grid">
+      <div class="card">
+        <h2>1. Traccia & Configurazione</h2>
+        <div id="dropzone" class="dropzone">
+          <div class="title">Trascina qui il file audio oppure clicca per selezionarlo</div>
+          <div class="sub">WAV, FLAC, MP3, OGG · elaborazione 100% locale</div>
+          <div id="filePill" class="file-pill" style="display:none;"></div>
+          <input id="fileInput" type="file" accept=".wav,.flac,.mp3,.ogg,audio/*" hidden />
+        </div>
+
+        <div class="form-grid">
+          <label>Strumento
+            <select id="instrument">
+              <option value="mixed_guitar" selected>mixed_guitar (chitarra distorta)</option>
+              <option value="guitar">guitar</option>
+              <option value="bass">bass</option>
+              <option value="vocals">vocals</option>
+              <option value="synth">synth</option>
+              <option value="drums">drums</option>
+            </select>
+          </label>
+          <label>BPM
+            <input id="bpm" type="number" min="20" max="400" step="1" value="120" />
+          </label>
+          <label>MIDI Min
+            <input id="minNote" type="number" min="0" max="127" value="40" />
+          </label>
+          <label>MIDI Max
+            <input id="maxNote" type="number" min="0" max="127" value="76" />
+          </label>
+          <label>Quantizzazione
+            <select id="quantizeGrid">
+              <option value="sixty_fourth">1/64 (sixty_fourth)</option>
+              <option value="thirty_second">1/32 (thirty_second)</option>
+              <option value="sixteenth" selected>1/16 (sixteenth)</option>
+              <option value="eighth">1/8 (eighth)</option>
+              <option value="quarter">1/4 (quarter)</option>
+              <option value="off">Off</option>
+            </select>
+          </label>
+          <label>Policy fuori range
+            <select id="outOfRange">
+              <option value="transpose_octave" selected>Transpose octave</option>
+              <option value="discard">Discard</option>
+            </select>
+          </label>
+          <label>Scala (Root)
+            <select id="scaleRoot">
+              <option value="none">Nessuna</option>
+              <option value="E" selected>E</option>
+              <option value="C">C</option>
+              <option value="D">D</option>
+              <option value="F">F</option>
+              <option value="G">G</option>
+              <option value="A">A</option>
+              <option value="B">B</option>
+            </select>
+          </label>
+          <label>Modo Scala
+            <select id="scaleMode">
+              <option value="minor" selected>Minor</option>
+              <option value="major">Major</option>
+              <option value="pentatonic_minor">Pentatonic Minor</option>
+              <option value="dorian">Dorian</option>
+              <option value="chromatic">Chromatic</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="checks">
+          <label class="check-inline">
+            <input id="removeGhost" type="checkbox" checked />
+            Rimuovi ghost notes
+          </label>
+          <label class="check-inline">
+            <input id="useMock" type="checkbox" />
+            Usa MockPitchModel (test senza .onnx)
+          </label>
+        </div>
+
+        <button id="runBtn" class="primary" disabled>Avvia Trascrizione</button>
+      </div>
+
+      <div class="card">
+        <h2>2. Stato Pipeline in Tempo Reale</h2>
+        <div class="progress-wrap"><div id="progressBar" class="progress-bar"></div></div>
+        <div class="progress-meta">
+          <span id="statusLabel">In attesa di un file audio</span>
+          <span id="progressPct">0%</span>
+        </div>
+
+        <div class="stages">
+          <div class="stage" data-stage="upload"><div class="left"><span class="dot"></span><span>Upload stream</span></div><span class="time"></span></div>
+          <div class="stage" data-stage="ingest"><div class="left"><span class="dot"></span><span>1. Ingest & condizionamento</span></div><span class="time"></span></div>
+          <div class="stage" data-stage="onnx"><div class="left"><span class="dot"></span><span>2. Inferenza Basic Pitch (ONNX)</span></div><span class="time"></span></div>
+          <div class="stage" data-stage="postproc"><div class="left"><span class="dot"></span><span>3. Post-processing musicale</span></div><span class="time"></span></div>
+          <div class="stage" data-stage="midi"><div class="left"><span class="dot"></span><span>4. Esportazione MIDI</span></div><span class="time"></span></div>
+          <div class="stage" data-stage="validator"><div class="left"><span class="dot"></span><span>5. Validazione diagnostica (read-only)</span></div><span class="time"></span></div>
+        </div>
+
+        <div id="log" class="log"></div>
+
+        <div id="summary" class="summary">
+          <div class="kpis">
+            <div class="kpi"><div id="kpiNotes" class="val">-</div><div class="lbl">Note totali</div></div>
+            <div class="kpi"><div id="kpiScore" class="val">-</div><div class="lbl">Alignment score</div></div>
+            <div class="kpi"><div id="kpiFlagged" class="val">-</div><div class="lbl">Note segnalate</div></div>
+          </div>
+          <div class="downloads">
+            <a id="dlMidi" class="midi" href="#" download>Scarica .mid</a>
+            <a id="dlReport" href="#" download>Scarica report.json</a>
+          </div>
+          <div id="issuesBox"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card outputs-card">
+      <h2>3. Output Generati</h2>
+      <div id="outputsList" class="outputs-list">
+        <div class="empty-outputs">Nessun output generato in questa sessione.</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const dropzone = document.getElementById("dropzone");
+    const fileInput = document.getElementById("fileInput");
+    const filePill = document.getElementById("filePill");
+    const runBtn = document.getElementById("runBtn");
+    const progressBar = document.getElementById("progressBar");
+    const progressPct = document.getElementById("progressPct");
+    const statusLabel = document.getElementById("statusLabel");
+    const logEl = document.getElementById("log");
+    const summaryEl = document.getElementById("summary");
+    const issuesBox = document.getElementById("issuesBox");
+
+    let selectedFile = null;
+    let activeSse = null;
+
+    function logLine(text) {
+      const ts = new Date().toLocaleTimeString();
+      const line = document.createElement("div");
+      line.textContent = `[${ts}] ${text}`;
+      logEl.appendChild(line);
+      logEl.scrollTop = logEl.scrollHeight;
+    }
+
+    function resetStages() {
+      document.querySelectorAll(".stage").forEach(el => {
+        el.classList.remove("running", "done", "error");
+        el.querySelector(".time").textContent = "";
+      });
+      logEl.innerHTML = "";
+      summaryEl.style.display = "none";
+      issuesBox.innerHTML = "";
+      progressBar.style.width = "0%";
+      progressPct.textContent = "0%";
+    }
+
+    function setFile(file) {
+      selectedFile = file;
+      filePill.style.display = "inline-block";
+      filePill.textContent = `${file.name} (${(file.size / 1024 / 1024).toFixed(2)} MB)`;
+      runBtn.disabled = false;
+    }
+
+    dropzone.addEventListener("click", () => fileInput.click());
+    fileInput.addEventListener("change", () => {
+      if (fileInput.files.length) setFile(fileInput.files[0]);
+    });
+    dropzone.addEventListener("dragover", e => {
+      e.preventDefault();
+      dropzone.classList.add("dragover");
+    });
+    dropzone.addEventListener("dragleave", () => dropzone.classList.remove("dragover"));
+    dropzone.addEventListener("drop", e => {
+      e.preventDefault();
+      dropzone.classList.remove("dragover");
+      if (e.dataTransfer.files.length) setFile(e.dataTransfer.files[0]);
+    });
+
+    runBtn.addEventListener("click", () => {
+      if (!selectedFile) return;
+      if (activeSse) { activeSse.close(); activeSse = null; }
+      resetStages();
+      runBtn.disabled = true;
+
+      const form = new FormData();
+      form.append("audio", selectedFile);
+      form.append("instrument", document.getElementById("instrument").value);
+      form.append("bpm", document.getElementById("bpm").value);
+      form.append("min_note", document.getElementById("minNote").value);
+      form.append("max_note", document.getElementById("maxNote").value);
+      form.append("quantize_grid", document.getElementById("quantizeGrid").value);
+      form.append("out_of_range_policy", document.getElementById("outOfRange").value);
+      form.append("scale_root", document.getElementById("scaleRoot").value);
+      form.append("scale_mode", document.getElementById("scaleMode").value);
+      form.append("remove_ghost_notes", document.getElementById("removeGhost").checked);
+      form.append("use_mock", document.getElementById("useMock").checked);
+
+      const uploadStage = document.querySelector('.stage[data-stage="upload"]');
+      uploadStage.classList.add("running");
+      statusLabel.textContent = "Caricamento traccia in corso...";
+      logLine(`Avvio upload di ${selectedFile.name}`);
+
+      const xhr = new XMLHttpRequest();
+      xhr.open("POST", "/api/transcribe", true);
+      xhr.upload.onprogress = e => {
+        if (e.lengthComputable) {
+          const pct = Math.round((e.loaded / e.total) * 100);
+          progressBar.style.width = `${Math.min(5, Math.round(pct * 0.05))}%`;
+          progressPct.textContent = `${pct}% upload`;
+          uploadStage.querySelector(".time").textContent = `${pct}%`;
+        }
+      };
+      xhr.onerror = () => {
+        uploadStage.classList.replace("running", "error");
+        statusLabel.textContent = "Errore durante l'upload";
+        logLine("Errore di rete durante l'upload.");
+        runBtn.disabled = false;
+      };
+      xhr.onload = () => {
+        if (xhr.status !== 202 && xhr.status !== 200) {
+          uploadStage.classList.replace("running", "error");
+          statusLabel.textContent = "Upload rifiutato";
+          logLine(`Errore: ${xhr.responseText}`);
+          runBtn.disabled = false;
+          return;
+        }
+        const data = JSON.parse(xhr.responseText);
+        subscribeEvents(data.job_id);
+      };
+      xhr.send(form);
+    });
+
+    function subscribeEvents(jobId) {
+      const es = new EventSource(`/api/jobs/${jobId}/events`);
+      activeSse = es;
+
+      es.onmessage = async evt => {
+        const ev = JSON.parse(evt.data);
+        progressBar.style.width = `${ev.progress}%`;
+        progressPct.textContent = `${ev.progress}%`;
+        statusLabel.textContent = ev.message;
+        logLine(`[${ev.stage}] ${ev.message}`);
+
+        const stageEl = document.querySelector(`.stage[data-stage="${ev.stage}"]`);
+        if (stageEl) {
+          stageEl.classList.remove("running", "done", "error");
+          stageEl.classList.add(ev.status);
+          if (ev.elapsed_ms !== null && ev.elapsed_ms !== undefined) {
+            stageEl.querySelector(".time").textContent = `${ev.elapsed_ms} ms`;
+          }
+        }
+
+        if (ev.stage === "done") {
+          es.close();
+          activeSse = null;
+          runBtn.disabled = false;
+          await loadSummary(jobId);
+        } else if (ev.stage === "error") {
+          es.close();
+          activeSse = null;
+          runBtn.disabled = false;
+          statusLabel.textContent = `Errore: ${ev.message}`;
+        }
+      };
+      es.onerror = () => {
+        es.close();
+        activeSse = null;
+        runBtn.disabled = false;
+      };
+    }
+
+    async function loadSummary(jobId) {
+      const resp = await fetch(`/api/jobs/${jobId}/status`);
+      if (!resp.ok) return;
+      const data = await resp.json();
+      const report = data.report;
+      if (!report) return;
+
+      document.getElementById("kpiNotes").textContent = report.total_notes;
+      document.getElementById("kpiScore").textContent = report.overall_alignment_score.toFixed(2);
+      document.getElementById("kpiFlagged").textContent = report.flagged_notes;
+      document.getElementById("dlMidi").href = `/api/jobs/${jobId}/midi`;
+      document.getElementById("dlReport").href = `/api/jobs/${jobId}/report`;
+      summaryEl.style.display = "flex";
+
+      if (report.issues && report.issues.length > 0) {
+        const rows = report.issues.slice(0, 12).map(i => `
+          <tr>
+            <td>${i.timestamp_sec.toFixed(3)}s</td>
+            <td>MIDI ${i.pitch_midi}</td>
+            <td>${(i.confidence * 100).toFixed(0)}%</td>
+            <td><span class="tag">${i.reason}</span></td>
+          </tr>
+        `).join("");
+        issuesBox.innerHTML = `
+          <table>
+            <thead><tr><th>Time</th><th>Nota</th><th>Conf</th><th>Motivo</th></tr></thead>
+            <tbody>${rows}</tbody>
+          </table>
+        `;
+      }
+      await refreshOutputs();
+    }
+
+    async function revealOutput(jobId, target) {
+      const resp = await fetch(`/api/jobs/${jobId}/reveal`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ target })
+      });
+      if (!resp.ok) {
+        const err = await resp.text();
+        logLine(`Impossibile aprire Finder/Explorer: ${err}`);
+      }
+    }
+
+    async function refreshOutputs() {
+      const listEl = document.getElementById("outputsList");
+      const resp = await fetch("/api/outputs");
+      if (!resp.ok) return;
+      const items = await resp.json();
+      if (!items.length) {
+        listEl.innerHTML = '<div class="empty-outputs">Nessun output generato in questa sessione.</div>';
+        return;
+      }
+      listEl.innerHTML = items.map(item => {
+        const stats = item.total_notes !== null && item.total_notes !== undefined
+          ? `${item.total_notes} note · score ${(item.overall_alignment_score ?? 0).toFixed(2)} · flag ${item.flagged_notes ?? 0}`
+          : (item.finished ? "completato" : "in elaborazione...");
+        return `
+          <div class="output-item">
+            <div class="output-meta">
+              <div class="output-title">${item.filename} <span class="badge">${item.instrument}</span></div>
+              <div class="output-sub">${stats}</div>
+              <div class="output-sub">${item.midi_path}</div>
+            </div>
+            <div class="output-actions">
+              <button class="btn-sm finder" onclick="revealOutput('${item.job_id}', 'midi')">Apri in Finder / Explorer</button>
+              <a class="btn-sm" href="/api/jobs/${item.job_id}/midi" download>Scarica .mid</a>
+              <a class="btn-sm" href="/api/jobs/${item.job_id}/report" download>report.json</a>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    refreshOutputs();
+  </script>
+</body>
+</html>

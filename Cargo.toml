@@ -25,6 +25,11 @@ ndarray = "0.17"
 midly = "0.5"
 # Lightweight FFT for spectral comparison in the diagnostic validator
 rustfft = "6.2"
+# Local Web UI server with streaming multipart upload and SSE progress
+axum = { version = "0.8", features = ["multipart"] }
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "sync", "fs", "io-util"] }
+futures-util = "0.3"
+uuid = { version = "1", features = ["v4"] }
 
 [dev-dependencies]
 tempfile = "3"

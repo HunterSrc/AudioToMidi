@@ -1,0 +1,46 @@
+# Esempio di configurazione per trascrizione di una traccia di chitarra distorta (mixed_guitar)
+# Usabile con: audio_to_midi transcribe --input guitar.wav --config config.example.toml --model basic_pitch.onnx --output guitar.mid
+
+instrument = "mixed_guitar"
+
+[midi_range]
+# Range tipico chitarra elettrica standard (E2 = 40 .. E5 = 76)
+min_note = 40
+max_note = 76
+# "discard" scarta le note fuori range; "transpose_octave" le riporta nell'ottava valida
+out_of_range_policy = "transpose_octave"
+
+[scale]
+# Tonalità attesa: Mi minore (E minor)
+root = "E"
+mode = "minor"
+# "penalize" riduce la confidenza delle note fuori scala; "filter" le rimuove direttamente
+policy = "penalize"
+# Penalità applicata alla confidenza se policy = "penalize" (0.0..1.0)
+penalty = 0.35
+
+[bpm]
+# BPM manuale (se omesso, fallback a 120.0 finché non viene abilitata la stima automatica)
+bpm = 120.0
+# Griglia di quantizzazione: "off", "quarter", "eighth", "sixteenth"
+quantize_grid = "sixteenth"
+
+[postproc]
+# Soglia attivazione onset (più alta riduce false attivazioni su distorsione)
+onset_threshold = 0.55
+# Soglia mantenimento frame
+frame_threshold = 0.35
+# Durata minima nota in secondi (filtra micro-artefatti e ghost notes)
+min_note_duration_sec = 0.06
+# Confidenza minima dopo eventuale penalità di scala
+min_confidence = 0.40
+# Pulizia aggressiva delle ghost notes / armoniche spurie su chitarra distorta
+remove_ghost_notes = true
+
+[validator]
+# IMPORTANTE: read_only = true garantisce che il validatore non modifichi o cancelli mai le note MIDI
+read_only = true
+# Soglia minima di corrispondenza energetica RMS (0.0..1.0)
+min_energy_match = 0.25
+# Soglia massima di scarto temporale tollerato in millisecondi
+max_timing_offset_ms = 45.0

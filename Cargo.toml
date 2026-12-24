@@ -1,0 +1,30 @@
+[package]
+name = "audio_to_midi"
+version = "0.1.0"
+edition = "2021"
+description = "Local offline audio-to-MIDI transcription CLI/library powered by Basic Pitch (ONNX) with non-destructive diagnostic validation"
+
+[dependencies]
+# CLI argument parsing
+clap = { version = "4", features = ["derive"] }
+# Config serialization (TOML) and diagnostic report export (JSON)
+serde = { version = "1", features = ["derive"] }
+toml = "0.8"
+serde_json = "1"
+# Typed library errors and ergonomic CLI error propagation
+thiserror = "2"
+anyhow = "1"
+# Multi-format offline audio decoding (WAV, FLAC, MP3, OGG)
+symphonia = { version = "0.5", features = ["pcm", "wav", "flac", "mp3", "ogg"] }
+# Fast WAV I/O (also used in tests and synthetic fixtures)
+hound = "3.5"
+# CPU-friendly ONNX Runtime inference for Basic Pitch
+ort = { version = "2.0.0-rc.9", features = ["download-binaries", "ndarray"] }
+ndarray = "0.17"
+# Standard MIDI File (SMF) generation and parsing
+midly = "0.5"
+# Lightweight FFT for spectral comparison in the diagnostic validator
+rustfft = "6.2"
+
+[dev-dependencies]
+tempfile = "3"
